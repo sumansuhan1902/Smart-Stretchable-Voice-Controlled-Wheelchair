@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Stretchable Voice-Controlled Wheelchair — 3D Engineering Simulation</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "/assets/vendor/three/three.module.min.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Top Engineering Header -->
+        <header class="top-bar">
+            <div class="brand-block">
+                <div class="brand-emblem" aria-hidden="true">SW</div>
+                <div>
+                    <h1>SMART STRETCHABLE VOICE-CONTROLLED WHEELCHAIR</h1>
+                    <p class="subtitle">VTU 5th Semester AIML Project &bull; Interactive 3D Simulation (Software Simulation Mode)</p>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span id="badge-sim-mode" class="status-pill pill-info" title="Virtual simulation only — no physical motors energized">
+                    SOFTWARE SIMULATION
+                </span>
+                <span id="badge-backend" class="status-pill pill-offline">
+                    BACKEND: CONNECTING...
+                </span>
+                <button id="btn-start-demo" class="btn-demo btn-compact" type="button">
+                    &#9654; START DEMO
+                </button>
+                <button id="btn-reset-sim" class="btn-secondary btn-compact" type="button">
+                    Reset State
+                </button>
+            </div>
+        </header>
+
+        <!-- Main 3-Column Engineering Workspace -->
+        <main class="workspace-grid">
+            <!-- LEFT PANEL: Controls & Component Inspector -->
+            <aside class="panel panel-left">
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Drive &amp; Voice Controls</h2>
+                        <span class="phase-tag phase-active">ACTIVE</span>
+                    </div>
+                    <div class="dpad-grid" role="group" aria-label="Wheelchair directional controls">
+                        <div></div>
+                        <button class="btn-control cmd-btn" data-dir="FORWARD" data-command="move forward" type="button" title="Move Forward">&#9650; FWD</button>
+                        <div></div>
+                        <button class="btn-control cmd-btn" data-dir="LEFT" data-command="turn left" type="button" title="Turn Left (CCW)">&#9664; LEFT</button>
+                        <button class="btn-control btn-stop cmd-btn" data-dir="NONE" data-command="stop" type="button" title="Immediate Stop">&#9632; STOP</button>
+                        <button class="btn-control cmd-btn" data-dir="RIGHT" data-command="turn right" type="button" title="Turn Right (CW)">RIGHT &#9654;</button>
+                        <div></div>
+                        <button class="btn-control cmd-btn" data-dir="BACKWARD" data-command="move backward" type="button" title="Move Backward">&#9660; REV</button>
+                        <div></div>
+                    </div>
+
+                    <div class="action-stack">
+                        <button id="btn-voice" class="btn-primary" type="button">
+                            &#127908; Start Voice Control
+                        </button>
+                        <div id="voice-status" class="voice-status">
+                            Voice commands: Forward, Backward, Left, Right, Stop, Convert to bed, Return to wheelchair.
+                        </div>
+
+                        <!-- Wheelchair <-> Bed Mode Controls -->
+                        <div class="mode-btn-row">
+                            <button id="btn-chair-mode" class="btn-secondary cmd-btn active-mode" data-command="return to wheelchair" type="button">
+                                Wheelchair Mode
+                            </button>
+                            <button id="btn-bed-mode" class="btn-primary cmd-btn" data-command="convert to bed" type="button">
+                                Bed Mode
+                            </button>
+                        </div>
+
+                        <div class="meter-block">
+                            <div class="meter-header">
+                                <span>Transformation Progress</span>
+                                <span id="bed-progress-readout" class="mono">0% (CHAIR)</span>
+                            </div>
+                            <div class="progress-track">
+                                <div id="bed-progress-bar" class="progress-fill info" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <button id="btn-estop" class="btn-estop cmd-btn" data-command="emergency stop" type="button">
+                            EMERGENCY STOP
+                        </button>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Virtual Obstacles</h2>
+                        <span class="phase-tag phase-active">ULTRASONIC</span>
+                    </div>
+                    <div class="mode-btn-row">
+                        <button id="btn-add-obs-ahead" class="btn-secondary btn-compact" type="button">+ Obstacle Ahead</button>
+                        <button id="btn-clear-obs" class="btn-secondary btn-compact" type="button">Clear</button>
+                        <button id="btn-reset-obs" class="btn-secondary btn-compact" type="button">Defaults</button>
+                    </div>
+                    <div class="meter-block">
+                        <div class="meter-header">
+                            <span>Safety Stop Distance</span>
+                            <span id="safety-dist-readout" class="mono">60 cm</span>
+                        </div>
+                        <input
+                            id="safety-dist-slider"
+                            type="range"
+                            min="30"
+                            max="150"
+                            step="5"
+                            value="60"
+                            aria-label="Safety stop distance in centimeters"
+                        />
+                    </div>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>3D Subsystem Inspector</h2>
+                        <span class="phase-tag phase-active">12 PARTS</span>
+                    </div>
+                    <div class="inspector-controls">
+                        <select id="component-select" aria-label="Select wheelchair subsystem">
+                            <option value="">All Subsystems (Full Assembly)</option>
+                        </select>
+                        <button id="btn-clear-inspect" class="btn-secondary btn-compact" type="button">Show All</button>
+                    </div>
+                    <div id="component-description" class="inspector-readout">
+                        Showing complete articulated 3D wheelchair assembly (12 subsystems).
+                    </div>
+                    <div id="component-chips" class="chip-grid"></div>
+                </section>
+            </aside>
+
+            <!-- CENTER: Large Interactive 3D Viewport -->
+            <section class="viewport-panel">
+                <div class="viewport-toolbar">
+                    <div class="camera-presets" role="group" aria-label="Camera angle presets">
+                        <button class="btn-cam active" data-cam="iso" type="button">Iso</button>
+                        <button class="btn-cam" data-cam="front" type="button">Front</button>
+                        <button class="btn-cam" data-cam="side" type="button">Side</button>
+                        <button class="btn-cam" data-cam="rear" type="button">Rear</button>
+                        <button class="btn-cam" data-cam="top" type="button">Top</button>
+                    </div>
+                    <div class="viewport-toggles">
+                        <button id="btn-toggle-beams" class="btn-cam active" type="button">Sensor Beams: On</button>
+                        <button id="btn-auto-rotate" class="btn-cam" type="button">Auto-Orbit: Off</button>
+                        <button id="btn-toggle-grid" class="btn-cam active" type="button">Lab Grid: On</button>
+                    </div>
+                </div>
+
+                <div id="demo-banner" class="demo-banner hidden"></div>
+                <div id="obstacle-warning-banner" class="warning-banner hidden"></div>
+
+                <div id="three-viewport" class="canvas-host" aria-label="Interactive 3D wheelchair viewport"></div>
+
+                <div class="viewport-footer">
+                    <span id="viewport-disclaimer">Software Simulation Mode &bull; 8.4m &times; 8.4m Virtual Test Arena</span>
+                    <span id="pose-readout" class="mono">Pos: (0.00, 0.00) m &bull; Hdg: 0&deg;</span>
+                    <span id="fps-counter" class="mono">FPS: --</span>
+                </div>
+            </section>
+
+            <!-- RIGHT PANEL: AI Control Panel & Sensor / System Telemetry -->
+            <aside class="panel panel-right">
+                <section class="card">
+                    <div class="card-header">
+                        <h2>AI Control Panel</h2>
+                        <span class="phase-tag phase-active">REST + NLP</span>
+                    </div>
+
+                    <div class="telemetry-list">
+                        <div class="telemetry-row">
+                            <span class="label">Recognized Command</span>
+                            <span id="ai-raw-cmd" class="value mono">--</span>
+                        </div>
+                        <div class="telemetry-row vertical">
+                            <span class="label">Command Interpretation</span>
+                            <span id="ai-interpretation" class="value">Initializing...</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="label">Operating Mode</span>
+                            <span id="status-mode" class="value badge-val">WHEELCHAIR</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="label">Obstacle Status</span>
+                            <span id="status-obstacle" class="value badge-val ok">CLEAR</span>
+                        </div>
+                        <div class="telemetry-row vertical">
+                            <span class="label">Obstacle Warning</span>
+                            <span id="status-obstacle-msg" class="value">Path clear</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="label">System Safety Status</span>
+                            <span id="status-safety" class="value badge-val ok">NOMINAL</span>
+                        </div>
+                        <div class="telemetry-row">
+                            <span class="label">Movement Status</span>
+                            <span id="status-movement" class="value badge-val">IDLE</span>
+                        </div>
+                    </div>
+
+                    <form id="text-command-form" class="cmd-input-row">
+                        <input
+                            id="text-command-input"
+                            type="text"
+                            placeholder="Command (forward, left, convert to bed)..."
+                            autocomplete="off"
+                        />
+                        <button class="btn-primary btn-compact" type="submit">Send</button>
+                    </form>
+                </section>
+
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Telemetry &amp; Sensors</h2>
+                        <span id="hw-adapter-tag" class="phase-tag phase-active">SIM HAL</span>
+                    </div>
+
+                    <!-- Battery Indicator -->
+                    <div class="meter-block">
+                        <div class="meter-header">
+                            <span>24V Battery Pack</span>
+                            <span id="battery-readout" class="mono">92.0% &bull; 25.4 V</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="battery-bar" class="progress-fill ok" style="width: 92%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Speed Indicator & Setpoint -->
+                    <div class="meter-block">
+                        <div class="meter-header">
+                            <span>Speed Indicator / Setpoint</span>
+                            <span id="speed-readout" class="mono">0.00 / 0.60 m/s</span>
+                        </div>
+                        <input
+                            id="speed-slider"
+                            type="range"
+                            min="0.2"
+                            max="1.5"
+                            step="0.1"
+                            value="0.6"
+                            aria-label="Target speed setpoint in meters per second"
+                        />
+                    </div>
+
+                    <!-- Ultrasonic Sensor Monitoring Panel -->
+                    <div class="sensor-grid">
+                        <div class="sensor-tile" id="tile-fl">
+                            <span class="sensor-name">Front-Left</span>
+                            <span id="sensor-fl" class="sensor-val mono">240 cm</span>
+                        </div>
+                        <div class="sensor-tile" id="tile-fc">
+                            <span class="sensor-name">Front-Center</span>
+                            <span id="sensor-fc" class="sensor-val mono">240 cm</span>
+                        </div>
+                        <div class="sensor-tile" id="tile-fr">
+                            <span class="sensor-name">Front-Right</span>
+                            <span id="sensor-fr" class="sensor-val mono">240 cm</span>
+                        </div>
+                        <div class="sensor-tile" id="tile-rear">
+                            <span class="sensor-name">Rear</span>
+                            <span id="sensor-rear" class="sensor-val mono">240 cm</span>
+                        </div>
+                    </div>
+
+                    <div id="hw-notice" class="hw-notice">
+                        Connecting to hardware abstraction layer...
+                    </div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <script type="module" src="/js/main.js"></script>
+</body>
+</html>
